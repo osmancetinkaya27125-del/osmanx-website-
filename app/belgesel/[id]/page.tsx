@@ -1,0 +1,8 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { getVideo, getVideos } from '@/lib/youtube';
+import { notFound } from 'next/navigation';
+export const revalidate = 900;
+export async function generateStaticParams() { try { return (await getVideos(50)).map(v => ({ id: v.id })); } catch { return []; } }
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> { const { id } = await params; const video = await getVideo(id); return video ? { title: video.title, description: video.description.slice(0, 155), openGraph: { images: [video.thumbnail], type: 'article' } } : { title: 'Belgesel bulunamadı' }; }
+export default async function Documentary({ params }: { params: Promise<{ id: string }> }) { const { id } = await params; const video = await getVideo(id); if (!video) notFound(); return <main className="detail"><Link className="back" href="/#belgeseller">← TÜM BELGESELLER</Link><div className="section-kicker">OSMANX ORIGINAL / BELGESEL</div><h1>{video.title}</h1><p className="detail-date">{new Date(video.publishedAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</p><div className="player"><iframe src={`https://www.youtube-nocookie.com/embed/${video.id}`} title={video.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></div><div className="detail-description">{video.description || 'Bu belgesel için henüz açıklama eklenmemiş.'}</div><a className="button secondary" href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noreferrer">YOUTUBE'DA İZLE ↗</a></main>; }
